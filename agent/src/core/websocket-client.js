@@ -4,8 +4,9 @@
  */
 
 export class WebSocketClient {
-  constructor(sessionManager) {
+  constructor(sessionManager, agentId) {
     this.sessionManager = sessionManager;
+    this.agentId = agentId || 'agent-' + crypto.randomUUID().slice(0, 8);
     this.socket = null;
     this.connectionState = 'disconnected';
     this.reconnectAttempts = 0;
@@ -13,6 +14,7 @@ export class WebSocketClient {
     this.reconnectDelay = 1000; // Start with 1 second
     this.messageQueue = [];
     this.eventHandlers = new Map();
+    this.useCanonicalFormat = true; // Default to canonical format
   }
 
   /**
@@ -84,11 +86,35 @@ export class WebSocketClient {
   }
 
   /**
-   * Send brain event to cloud
+   * Send brain event to cloud (Canonical Format)
    * @param {string} type - Event type (text_input, ui_result, system)
    * @param {Object} payload - Event payload
    */
   sendBrainEvent(type, payload) {
+    const session = this.sessionManager.getCurrentSession();
+    if (!session) {
+      console.warn('No active session to send event from');
+      return false;
+    }
+
+    // Use canonical contract format
+    const canonicalEvent = {
+      session_id: session.id,
+      event_type: type,
+      payload: payload,
+      ts: new Date().toISOString(),
+      agent_id: this.agentId || 'agent-' + crypto.randomUUID().slice(0, 8)
+    };
+
+    return this.send(canonicalEvent);
+  }
+
+  /**
+   * Send brain event using legacy format (for backward compatibility)
+   * @param {string} type - Event type
+   * @param {Object} payload - Event payload
+   */
+  sendBrainEventLegacy(type, payload) {
     const session = this.sessionManager.getCurrentSession();
     if (!session) {
       console.warn('No active session to send event from');
@@ -118,6 +144,9 @@ export class WebSocketClient {
     this.reconnectAttempts = 0;
     this.reconnectDelay = 1000;
 
+    // Identify agent to cloud
+    this.identifyToCloud();
+
     this.emit('connection:established');
     
     // Send queued messages
@@ -128,10 +157,51 @@ export class WebSocketClient {
   }
 
   /**
+   * Identify agent to cloud backend
+   */
+  identifyToCloud() {
+    const identificationMessage = {
+      agent_id: this.agentId,
+      capabilities: ['stt', 'tts', 'rpa'],
+      version: '1.0.0',
+      timestamp: new Date().toISOString()
+    };
+
+    this.sendSpecial('agent:identify', identificationMessage);
+  }
+
+  /**
+   * Send special message (not canonical event)
+   * @param {string} type - Message type
+   * @param {Object} data - Message data
+   */
+  sendSpecial(type, data) {
+    if (!this.socket || this.socket.readyState !== WebSocket.OPEN) {
+      console.warn(`Cannot send special message ${type}: not connected`);
+      return false;
+    }
+
+    try {
+      this.socket.emit(type, data);
+      return true;
+    } catch (error) {
+      console.error(`Failed to send special message ${type}:`, error);
+      return false;
+    }
+  }
+
+  /**
    * Handle incoming WebSocket message
    */
   handleMessage(event) {
     try {
+      // Handle Socket.IO messages (cloud:command, agent:identified, etc.)
+      if (event.data && typeof event.data === 'object') {
+        this.handleSocketIOMessage(event);
+        return;
+      }
+
+      // Legacy message format handling
       const message = JSON.parse(event.data);
       
       switch (message.message_type) {
@@ -157,6 +227,82 @@ export class WebSocketClient {
       console.error('Failed to parse message:', error);
       this.emit('message:error', error);
     }
+  }
+
+  /**
+   * Handle Socket.IO messages from cloud
+   */
+  handleSocketIOMessage(event) {
+    const { type, data } = event;
+    
+    switch (type) {
+      case 'cloud:command':
+        this.handleCloudCommand(data);
+        break;
+      case 'agent:identified':
+        this.handleAgentIdentified(data);
+        break;
+      case 'event:ack':
+        this.handleEventAcknowledgment(data);
+        break;
+      case 'agent:heartbeat':
+        this.handleCloudHeartbeat(data);
+        break;
+      case 'error':
+        this.handleCloudError(data);
+        break;
+      default:
+        console.warn('Unknown Socket.IO message type:', type);
+    }
+  }
+
+  /**
+   * Handle canonical cloud command
+   */
+  handleCloudCommand(command) {
+    this.emit('command:received', command);
+    
+    if (command.say) {
+      this.emit('tts:speak', command.say);
+    }
+    
+    if (command.ui_steps && command.ui_steps.length > 0) {
+      this.emit('rpa:execute', { steps: command.ui_steps });
+    }
+    
+    if (command.mode) {
+      this.emit('mode:change', { mode: command.mode });
+    }
+  }
+
+  /**
+   * Handle agent identification response
+   */
+  handleAgentIdentified(data) {
+    console.log('Agent identified by cloud:', data);
+    this.emit('agent:identified', data);
+  }
+
+  /**
+   * Handle event acknowledgment from cloud
+   */
+  handleEventAcknowledgment(data) {
+    this.emit('event:ack', data);
+  }
+
+  /**
+   * Handle heartbeat from cloud
+   */
+  handleCloudHeartbeat(data) {
+    this.emit('heartbeat:received', data);
+  }
+
+  /**
+   * Handle error from cloud
+   */
+  handleCloudError(error) {
+    this.emit('cloud:error', error);
+    console.error('Cloud error:', error);
   }
 
   /**
