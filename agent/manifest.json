@@ -1,0 +1,28 @@
+{
+  "manifest_version": 3,
+  "name": "KELEDON RPA Agent",
+  "version": "1.0.0",
+  "description": "KELEDON RPA automation content script",
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "storage"
+  ],
+  "host_permissions": [
+    "http://localhost:3001/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["dist/DOMAutomationContentScript.js"],
+      "run_at": "document_end"
+    }
+  ],
+  "background": {
+    "service_worker": "dist/BackgroundServiceWorker.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "KELEDON RPA"
+  }
+}
