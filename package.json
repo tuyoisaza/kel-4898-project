@@ -1,7 +1,7 @@
 {
   "name": "keledon",
   "version": "1.0.0",
-  "description": "KELEDON Vector Store Management System",
+  "description": "KELEDON - Autonomous Agent System with Real Runtime Behavior",
   "private": true,
   "license": "UNLICENSED",
   "scripts": {
@@ -55,11 +55,12 @@
   },
   "author": "KELEDON Team",
   "keywords": [
-    "vector-store",
-    "qdrant",
-    "ai",
-    "knowledge-management",
-    "react",
-    "nestjs"
+    "autonomous-agents",
+    "real-automation",
+    "ui-pipeline",
+    "voice-interface",
+    "rpa",
+    "tts",
+    "stt"
   ]
 }
