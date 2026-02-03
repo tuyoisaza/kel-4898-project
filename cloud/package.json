@@ -6,10 +6,11 @@
   "license": "UNLICENSED",
   "scripts": {
     "build": "nest build",
-    "start": "node dist/src/main",
+    "start": "node dist/main",
     "start:dev": "nest start --watch",
     "lint": "eslint \"src/**/*.ts\" --fix",
     "test": "jest",
+    "build:typescript": "npx tsc --noEmit",
     "dev:vector-store": "npm run start:dev",
     "build:vector-store": "npm run build && npm run package:vector-store",
     "package:vector-store": "echo 'Vector Store backend built successfully'",
@@ -17,14 +18,27 @@
     "prepare:env": "echo 'Environment preparation complete'"
   },
   "dependencies": {
-    "@nestjs/common": "^11.0.1",
+    "@nestjs/config": "^4.0.2",
     "@nestjs/core": "^11.0.1",
-    "@nestjs/platform-express": "^11.0.1"
+    "@nestjs/platform-express": "^11.1.12",
+    "@nestjs/platform-socket.io": "^11.1.12",
+    "@nestjs/testing": "^11.1.12",
+    "@nestjs/typeorm": "^11.0.0",
+    "@supabase/supabase-js": "^2.93.3",
+    "@types/jest": "^30.0.0",
+    "@types/os-utils": "^0.0.4",
+    "pg": "^8.18.0",
+    "playwright": "^1.58.1",
+    "socket.io": "^4.8.3",
+    "typeorm": "^0.3.28"
   },
   "devDependencies": {
     "@nestjs/cli": "^11.0.0",
-    "@types/node": "^22.10.7",
+    "@nestjs/common": "^11.1.12",
+    "@nestjs/swagger": "^11.2.5",
+    "@nestjs/websockets": "^11.1.12",
+    "@types/node": "^22.19.7",
     "concurrently": "^8.2.2",
-    "typescript": "^5.7.3"
+    "typescript": "^5.9.3"
   }
 }

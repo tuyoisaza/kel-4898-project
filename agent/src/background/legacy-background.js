@@ -93,9 +93,9 @@ async function executeFlow(flowId, params = {}, stepsOverride = null, flowRunId 
 let pendingTabInfo = null;
 let isRecording = false;
 
-// Backend URL - Update this for production deployment
-const BACKEND_URL = 'http://localhost:3001'; // Development
-// For production: const BACKEND_URL = 'https://your-domain.com';
+// Load configuration
+const config = require('../config/config.js');
+const BACKEND_URL = config.BACKEND_URL;
 
 let interfaceUrlPatterns = [];
 const AUTO_AUDIO_HOSTS = ['meet.google.com'];
@@ -583,6 +583,21 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     // Logs from Offscreen
     if (msg.type === 'LOG') {
         log('[Offscreen] ' + msg.message);
+    }
+
+    // Knowledge Search Results
+    if (msg.type === 'KNOWLEDGE_SEARCH_RESULT') {
+        log(`Knowledge search completed: "${msg.query}" - ${msg.results?.length || 0} results found`);
+        
+        // Send knowledge results to backend for learning/analysis
+        if (socket && socket.connected) {
+            socket.emit('KNOWLEDGE_SEARCH', {
+                sessionId: msg.sessionId || currentSessionId,
+                query: msg.query,
+                results: msg.results,
+                timestamp: Date.now()
+            });
+        }
     }
 });
 
