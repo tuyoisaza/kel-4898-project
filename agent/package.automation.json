@@ -1,0 +1,20 @@
+{
+  "name": "keledon-ui-automation",
+  "version": "1.0.0",
+  "description": "KELEDON Complete UI Automation Pipeline",
+  "main": "dist/UIAutomationPipeline.js",
+  "scripts": {
+    "start": "node dist/UIAutomationTest.js",
+    "dev": "ts-node src/test/UIAutomationTest.ts",
+    "build": "tsc",
+    "clean": "rm -rf dist"
+  },
+  "dependencies": {
+    "socket.io-client": "^4.8.3"
+  },
+  "devDependencies": {
+    "@types/node": "^18.0.0",
+    "typescript": "^5.0.0",
+    "ts-node": "^10.9.0"
+  }
+}
