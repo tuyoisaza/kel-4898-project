@@ -7,8 +7,8 @@
 
 // Default configuration values
 const DEFAULT_CONFIG = {
-    BACKEND_URL: 'http://localhost:3001',
-    WS_URL: 'ws://localhost:3001',
+    BACKEND_URL: 'http://localhost:9999',
+    WS_URL: 'ws://localhost:9999',
     RAG_RETRIEVE_ENDPOINT: '/rag/retrieve',
     RAG_EVALUATE_ENDPOINT: '/rag/evaluate',
     LISTENING_SESSIONS_ENDPOINT: '/listening-sessions',

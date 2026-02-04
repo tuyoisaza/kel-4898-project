@@ -5,7 +5,7 @@
 
 // Test configuration
 const TEST_CONFIG = {
-  CLOUD_URL: 'http://localhost:3001',  // Adjust to your cloud backend URL
+  CLOUD_URL: 'http://localhost:9999',  // Adjust to your cloud backend URL
   TEST_SESSION_ID: crypto.randomUUID(),
   TEST_AGENT_ID: crypto.randomUUID(),
   TIMEOUT: 10000
@@ -39,10 +39,11 @@ async function runTests() {
 }
 
 async function testConnection() {
-  console.log('📡 Test 1: Basic WebSocket Connection...');
+  console.log('📡 Test 1: Basic WebSocket Connection (REAL RUNTIME)...');
   
   try {
-    const { io } = await import('./agent/src/ui/socket.io.esm.min.js');
+    // Import the real Socket.IO client from the agent package
+    const { io } = await import('socket.io-client');
     
     const socket = io(TEST_CONFIG.CLOUD_URL, {
       transports: ['websocket', 'polling'],
