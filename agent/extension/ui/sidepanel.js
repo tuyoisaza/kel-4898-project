@@ -1004,14 +1004,57 @@ document.addEventListener('DOMContentLoaded', async () => {
 async function handleBackgroundMessage(message, sender, sendResponse) {
     try {
         switch (message.type) {
+            case 'CONNECTION_STATUS':
+                // Real connection status from WebSocket client
+                if (message.status === 'connected') {
+                    uiManager.updateConnectionStatus('connected', 'Connected to Cloud');
+                    if (message.sessionId) {
+                        // Show real session info (anti-demo: no fake sessions)
+                        const sessionPreview = `Session ${message.sessionId.substring(0, 8)}...`;
+                        uiManager.updateSessionInfo(sessionPreview);
+                    }
+                } else if (message.status === 'connecting') {
+                    uiManager.updateConnectionStatus('connecting', 'Creating session...');
+                } else if (message.status === 'error') {
+                    uiManager.updateConnectionStatus('error', `Error: ${message.error || 'Connection failed'}`);
+                    uiManager.updateSessionInfo('Session failed');
+                } else if (message.status === 'failed') {
+                    // Show failure when cloud unavailable (anti-demo rule)
+                    uiManager.updateConnectionStatus('error', `Failed: ${message.error || 'Cloud unavailable'}`);
+                    uiManager.showError(`Cloud connection failed: ${message.error || 'Cloud backend unavailable'}`);
+                    uiManager.updateSessionInfo('No session');
+                } else if (message.status === 'disconnected') {
+                    uiManager.updateConnectionStatus('disconnected', message.reason || 'Disconnected');
+                    uiManager.updateSessionInfo('Session ended');
+                }
+                break;
+                
             case 'STATUS_UPDATE':
                 uiManager.updateConnectionStatus(message.status, message.message);
                 uiManager.updateSessionInfo(message.sessionInfo || 'No active session');
                 break;
                 
-            case 'TRANSCRIPT_UPDATE':
+            case 'TRANSCRIPT_FINAL':
                 if (message.transcript) {
                     uiManager.addMessage(`Transcript: ${message.transcript}`, 'assistant');
+                    
+                    // Update STT status to ready (transcription complete)
+                    const sttStatus = document.getElementById('sttStatus');
+                    if (sttStatus) {
+                        sttStatus.className = 'status-dot ready';
+                        sttStatus.textContent = 'STT Ready';
+                    }
+                }
+                break;
+                
+            case 'TRANSCRIPT_PARTIAL':
+                if (message.transcript) {
+                    // Update STT status to processing (transcribing)
+                    const sttStatus = document.getElementById('sttStatus');
+                    if (sttStatus) {
+                        sttStatus.className = 'status-dot processing';
+                        sttStatus.textContent = 'STT Processing';
+                    }
                 }
                 break;
                 
@@ -1035,17 +1078,84 @@ async function handleBackgroundMessage(message, sender, sendResponse) {
 async function checkBackendConnection() {
     try {
         const response = await chrome.runtime.sendMessage({
-            type: 'CHECK_CONNECTION'
+            type: 'GET_STATUS'
         });
         
-        if (response.connected) {
-            uiManager.updateConnectionStatus('connected', 'Connected to backend');
+        if (response.status === 'ready' && response.components?.websocket === 'connected') {
+            uiManager.updateConnectionStatus('connected', 'Connected to Cloud');
         } else {
-            uiManager.updateConnectionStatus('disconnected', 'Backend unavailable');
+            uiManager.updateConnectionStatus('disconnected', 'Cloud unavailable');
         }
+
+        // Update component status display
+        updateComponentStatus(response.components || {});
+        updateSessionStatus(response.session || {});
+        
     } catch (error) {
         uiManager.updateConnectionStatus('disconnected', 'Connection failed');
     }
+}
+
+function updateComponentStatus(components) {
+    // Update WebSocket status
+    const wsStatus = document.getElementById('websocketStatus');
+    if (wsStatus) {
+        wsStatus.className = `status-dot ${components.websocket || 'disconnected'}`;
+        wsStatus.textContent = components.websocket === 'connected' ? 'WS Connected' : 'WS Disconnected';
+    }
+
+    // Update STT status
+    const sttStatus = document.getElementById('sttStatus');
+    if (sttStatus && components.stt) {
+        const statusMap = {
+            'ready': { class: 'ready', text: 'STT Ready' },
+            'listening': { class: 'processing', text: 'STT Listening' },
+            'processing': { class: 'processing', text: 'STT Processing' },
+            'error': { class: 'error', text: 'STT Error' },
+            'degraded': { class: 'degraded', text: 'STT Degraded' }
+        };
+        
+        const status = statusMap[components.stt] || statusMap.ready;
+        sttStatus.className = `status-dot ${status.class}`;
+        sttStatus.textContent = status.text;
+    }
+
+    // Update TTS status
+    const ttsStatus = document.getElementById('ttsStatus');
+    if (ttsStatus && components.tts) {
+        const statusMap = {
+            'ready': { class: 'ready', text: 'TTS Ready' },
+            'speaking': { class: 'speaking', text: 'TTS Speaking' },
+            'error': { class: 'error', text: 'TTS Error' },
+            'degraded': { class: 'degraded', text: 'TTS Degraded' }
+        };
+        
+        const status = statusMap[components.tts] || statusMap.ready;
+        ttsStatus.className = `status-dot ${status.class}`;
+        ttsStatus.textContent = status.text;
+    }
+
+    // Update session status
+    updateSessionStatus(components.session);
+}
+
+function updateSessionStatus(session) {
+    const sessionInfo = document.getElementById('sessionInfo');
+    if (sessionInfo && session) {
+        // Show real session info (anti-demo compliance)
+        if (session.id && validateUUID(session.id)) {
+            const sessionPreview = `Session ${session.id.substring(0, 8)}...`;
+            sessionInfo.textContent = sessionPreview;
+        } else {
+            sessionInfo.textContent = 'No valid session';
+        }
+    }
+}
+
+function validateUUID(sessionId) {
+    // Validate real UUID format (anti-demo: no fake sessions)
+    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+    return uuidRegex.test(sessionId);
 }
 
 // Export for debugging

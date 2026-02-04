@@ -461,6 +461,45 @@
             animation: pulse 1s infinite;
         }
 
+        .status-dot.ready {
+            background: var(--success);
+        }
+
+        .status-dot.processing {
+            background: var(--info);
+            animation: pulse 1.5s infinite;
+        }
+
+        .status-dot.error {
+            background: var(--danger);
+        }
+
+        .status-dot.degraded {
+            background: var(--warning);
+        }
+
+        .component-status {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .component-indicator {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 10px;
+        }
+
+        .component-indicator span {
+            opacity: 0.7;
+        }
+
+        .status-dot.speaking {
+            background: var(--info);
+            animation: pulse 1s infinite;
+        }
+
         /* Error Messages */
         .error-message {
             padding: 12px;
@@ -677,6 +716,20 @@
             <div class="connection-status">
                 <div class="status-dot" id="connectionDot"></div>
                 <span id="connectionStatus">Disconnected</span>
+            </div>
+            <div class="component-status">
+                <div class="component-indicator">
+                    <div class="status-dot" id="websocketStatus" title="WebSocket Connection"></div>
+                    <span>WS</span>
+                </div>
+                <div class="component-indicator">
+                    <div class="status-dot" id="sttStatus" title="Speech-to-Text"></div>
+                    <span>STT</span>
+                </div>
+                <div class="component-indicator">
+                    <div class="status-dot" id="ttsStatus" title="Text-to-Speech"></div>
+                    <span>TTS</span>
+                </div>
             </div>
             <div>
                 <span id="sessionInfo">No active session</span>
